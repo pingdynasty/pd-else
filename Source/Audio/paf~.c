@@ -4,6 +4,7 @@
 #include "buffer.h"
 #include "magic.h"
 #include <stdlib.h>
+#include <else_math.h>
 
 #define MAXLEN 1024
 
@@ -27,10 +28,10 @@ typedef struct _paf{
     t_int       x_sig3;
     t_int       x_sr;
     float       x_isr;
-    double     *x_held_cf_ratio;
-    double     *x_held_bw_ratio;
-    double     *x_phase;
-    double      x_cf_phase_shift;
+    t_float     *x_held_cf_ratio;
+    t_float     *x_held_bw_ratio;
+    t_float     *x_phase;
+    t_float      x_cf_phase_shift;
     t_glist    *x_glist;
     t_float    *x_sigscalar1;
     t_float    *x_sigscalar2;
@@ -86,15 +87,15 @@ static void paf_bw(t_paf *x, t_symbol *s, int ac, t_atom *av){
 }
 
 static void paf_phase(t_paf *x, t_floatarg f1, t_floatarg f2){
-    double phase = f1 < 0 ? 0 : f1 >= 1 ? 0 : f1;
-    double phase_shift = f2 < 0 ? 0 : f2 >= 1 ? 0 : f2;
+    t_float phase = f1 < 0 ? 0 : f1 >= 1 ? 0 : f1;
+    t_float phase_shift = f2 < 0 ? 0 : f2 >= 1 ? 0 : f2;
     x->x_cf_phase_shift = phase_shift;
     for(int i = 0; i < x->x_nchs; i++)
-        x->x_phase[i] = phase + 1.0;
+        x->x_phase[i] = phase + 1.0f;
 }
 
-double paf_get_ratio(float f0, float hz){
-    return(f0 == 0 ? 0.0f : fabs((double)hz / (double)f0));
+t_float paf_get_ratio(float f0, float hz){
+    return(f0 == 0 ? 0.0f : else_fabs((t_float)hz / (t_float)f0));
 }
 
 static t_int *paf_perform(t_int *w){
@@ -104,9 +105,9 @@ static t_int *paf_perform(t_int *w){
     t_float *in3 = (t_float *)(w[4]);
     t_float *out = (t_float *)(w[5]);
     int n = x->x_n;
-    double *phase = x->x_phase;
-    double *held_cf_ratio = x->x_held_cf_ratio;
-    double *held_bw_ratio = x->x_held_bw_ratio;
+    t_float *phase = x->x_phase;
+    t_float *held_cf_ratio = x->x_held_cf_ratio;
+    t_float *held_bw_ratio = x->x_held_bw_ratio;
     if(!x->x_sig1){
         t_float *scalar = x->x_sigscalar1;
         if(!else_magic_isnan(*x->x_sigscalar1)){
@@ -141,7 +142,7 @@ static t_int *paf_perform(t_int *w){
                 f0 = x->x_sig1 ? in1[i] : x->x_f0_list[0];
             else
                 f0 = x->x_sig1 ? in1[j*n + i] : x->x_f0_list[j];
-            double phase_step = ((double)f0 * x->x_isr);
+            t_float phase_step = ((t_float)f0 * x->x_isr);
             if(phase_step > 1)
                 phase_step = 1;
             if(phase_step < -1)
@@ -158,8 +159,8 @@ static t_int *paf_perform(t_int *w){
                 bw = x->x_sig3 ? in3[j*n + i] : x->x_bw_list[j];
             if(bw < 0)
                 bw = 0;
-            if(phase[j] >= 1.0 || phase[j] < 0.0){ // update
-                phase[j] -= floor(phase[j]);
+            if(phase[j] >= 1.0f || phase[j] < 0.0f){ // update
+                phase[j] -= else_floor(phase[j]);
                 held_cf_ratio[j] = paf_get_ratio(f0, cf);
                 held_bw_ratio[j] = paf_get_ratio(f0, bw);
             }
@@ -169,15 +170,15 @@ static t_int *paf_perform(t_int *w){
             float idx = parabolic * held_bw_ratio[j];    // index for waveshaping
             float carrier = read_gausstab(idx);          // waveshaping
     // Ring Modulator Signal
-            double held_int_cf = (int)held_cf_ratio[j];
-            double held_frac_cf = held_cf_ratio[j] - held_int_cf; // wrap
-            double modphase = phase[j] + x->x_cf_phase_shift;
-            double phase1 = modphase * held_int_cf; // harmonic
-            phase1 -= floor(phase1); // wrap
-            double phase2 = modphase * (held_int_cf + 1); // next harmonic
-            phase2 -= floor(phase2); // wrap
-            float cos1 = read_costab((double)phase1);
-            float cos2 = read_costab((double)phase2);
+            t_float held_int_cf = (int)held_cf_ratio[j];
+            t_float held_frac_cf = held_cf_ratio[j] - held_int_cf; // wrap
+            t_float modphase = phase[j] + x->x_cf_phase_shift;
+            t_float phase1 = modphase * held_int_cf; // harmonic
+            phase1 -= else_floor(phase1); // wrap
+            t_float phase2 = modphase * (held_int_cf + 1); // next harmonic
+            phase2 -= else_floor(phase2); // wrap
+            float cos1 = read_costab((t_float)phase1);
+            float cos2 = read_costab((t_float)phase2);
             float RM = cos1 + held_frac_cf * (cos2 - cos1);
     // Voilà!!!
             out[j*n + i] = carrier * RM;  // PAF
@@ -195,7 +196,7 @@ static void paf_dsp(t_paf *x, t_signal **sp){
     int sr = sp[0]->s_sr;
     if(sr != x->x_sr){
         x->x_sr = sr;
-        x->x_isr = (float)(1./sr);
+        x->x_isr = (float)(1.f/sr);
     }
     x->x_n = sp[0]->s_n;
     x->x_sig1 = else_magic_inlet_connection((t_object *)x, x->x_glist, 0, &s_signal);
@@ -209,15 +210,15 @@ static void paf_dsp(t_paf *x, t_signal **sp){
     if(x->x_ch3 > chs)
         chs = x->x_ch3;
     if(x->x_nchs != chs){
-        x->x_phase = (double *)resizebytes(x->x_phase,
-            x->x_nchs * sizeof(double), chs * sizeof(double));
-        x->x_held_cf_ratio = (double *)resizebytes(x->x_held_cf_ratio,
-            x->x_nchs * sizeof(double), chs * sizeof(double));
-        x->x_held_bw_ratio = (double *)resizebytes(x->x_held_bw_ratio,
-            x->x_nchs * sizeof(double), chs * sizeof(double));
+        x->x_phase = (t_float *)resizebytes(x->x_phase,
+            x->x_nchs * sizeof(t_float), chs * sizeof(t_float));
+        x->x_held_cf_ratio = (t_float *)resizebytes(x->x_held_cf_ratio,
+            x->x_nchs * sizeof(t_float), chs * sizeof(t_float));
+        x->x_held_bw_ratio = (t_float *)resizebytes(x->x_held_bw_ratio,
+            x->x_nchs * sizeof(t_float), chs * sizeof(t_float));
         x->x_nchs = chs;
         for(int i = 0; i < x->x_nchs; i++)
-            x->x_phase[i] = 1.0;
+            x->x_phase[i] = 1.0f;
     }
     signal_setmultiout(&sp[3], x->x_nchs);
     if((x->x_ch1 > 1 && x->x_ch1 != x->x_nchs)
@@ -251,8 +252,8 @@ static void *paf_new(t_symbol *s, int ac, t_atom *av){
     x->x_bw_list = (float*)malloc(MAXLEN * sizeof(float));
     x->x_f0_list_size = x->x_cf_list_size = x->x_bw_list_size = x->x_nchs = 1;
     x->x_f0_list[0] = x->x_cf_list[0] = x->x_bw_list[0] = 0;
-    double phase = 0;
-    double shift = 0;
+    t_float phase = 0;
+    t_float shift = 0;
     if(ac){
         x->x_f0_list[0] = atom_getfloat(av);
         ac--, av++;
@@ -273,9 +274,9 @@ static void *paf_new(t_symbol *s, int ac, t_atom *av){
             }
         }
     }
-    x->x_phase = (double *)getbytes(sizeof(*x->x_phase));
-    x->x_held_cf_ratio = (double *)getbytes(sizeof(*x->x_held_cf_ratio));
-    x->x_held_bw_ratio = (double *)getbytes(sizeof(*x->x_held_bw_ratio));
+    x->x_phase = (t_float *)getbytes(sizeof(*x->x_phase));
+    x->x_held_cf_ratio = (t_float *)getbytes(sizeof(*x->x_held_cf_ratio));
+    x->x_held_bw_ratio = (t_float *)getbytes(sizeof(*x->x_held_bw_ratio));
     x->x_phase[0] = phase;
     x->x_cf_phase_shift = shift;
     x->x_held_cf_ratio[0] = 0.f;

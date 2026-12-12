@@ -2,6 +2,7 @@
 #include <buffer.h>
 #include <else_alloca.h>
 #include <stdlib.h>
+#include <else_math.h>
 
 static t_class *rotate_class;
 
@@ -21,9 +22,9 @@ static t_int *rotate_perform(t_int *w){
     t_float *inarr = x->x_inbuf;
     t_float **x_ins = x->x_ins;
     t_float **x_outs = x->x_outs;
-    double amp1, amp2;
-    double pos;
-    double idx;
+    t_float amp1, amp2;
+    t_float pos;
+    t_float idx;
 	int ch, i, j;
     int offset;
     int n = (int) w[(x_ch * 2) + 3];
@@ -39,14 +40,14 @@ static t_int *rotate_perform(t_int *w){
             inarr[ch] = x_ins[ch][j];
             x_outs[ch][j] = 0;
         }
-        idx = x_ins[x_ch][j] * (double)x_ch; // pos inlet
+        idx = x_ins[x_ch][j] * (t_float)x_ch; // pos inlet
         if(idx <= -x_ch || idx >= x_ch)
             idx = 0;
         while(idx < 0)
             idx += x_ch;
-        offset = (int)floor(idx) % x_ch;
-        pos = (idx - offset) * 0.25;
-        amp1 = read_sintab(pos + 0.25);
+        offset = (int)else_floor(idx) % x_ch;
+        pos = (idx - offset) * 0.25f;
+        amp1 = read_sintab(pos + 0.25f);
         amp2 = read_sintab(pos);
         for(ch = 0; ch < x_ch; ch++){
             x_outs[(ch+offset) % x_ch][j] += amp1 * inarr[ch];

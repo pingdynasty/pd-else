@@ -3,6 +3,7 @@
 #include <m_pd.h>
 #include <math.h>
 #include <else_alloca.h>
+#include <else_math.h>
 
 #define LOG001 log(0.001)
 
@@ -12,7 +13,7 @@ typedef struct _follow{
     t_float     x_ms_up;
     t_float     x_ms_down;
     t_float     x_sr_khz;
-    double     *x_last_out;
+    t_float     *x_last_out;
     int         x_reset;
     int         x_nchans;
     int         x_float_mode;
@@ -26,11 +27,11 @@ static t_int *follow_perform(t_int *w){
     t_float *in = (t_float *)(w[3]);
     t_float *out = (t_float *)(w[4]);
     t_float sr_khz = x->x_sr_khz;
-    double *last_out = x->x_last_out;
-    double ms_up = x->x_ms_up, ms_down = x->x_ms_down, a, yn;
+    t_float *last_out = x->x_last_out;
+    t_float ms_up = x->x_ms_up, ms_down = x->x_ms_down, a, yn;
     for(int j = 0; j < x->x_nchans; j++){
         for(int i = 0; i < n; i++){
-            double xn = fabs(in[j*n + i]);
+            t_float xn = else_fabs(in[j*n + i]);
             if(x->x_reset){ // reset
                 out[j*n + i] = last_out[j] = xn;
                 if(j == (x->x_nchans - 1))
@@ -38,9 +39,9 @@ static t_int *follow_perform(t_int *w){
             }
             else{
                 if(xn >= last_out[j])
-                    a = ms_up > 0 ? exp(LOG001 / (ms_up * sr_khz)) : 0;
+                    a = ms_up > 0 ? else_exp(LOG001 / (ms_up * sr_khz)) : 0;
                 else
-                    a = ms_down > 0 ? exp(LOG001 / (ms_down * sr_khz)) : 0;
+                    a = ms_down > 0 ? else_exp(LOG001 / (ms_down * sr_khz)) : 0;
                 if(a == 0)
                     out[j*n + i] = yn = xn;
                 else
@@ -58,13 +59,13 @@ static t_int *follow_perform_float(t_int *w){
     int n = (int)(w[2]);
     t_float *in = (t_float *)(w[3]);
     t_float sr_khz = x->x_sr_khz;
-    double *last_out = x->x_last_out;
-    double ms_up = x->x_ms_up, ms_down = x->x_ms_down;
-    double output, a, yn;
+    t_float *last_out = x->x_last_out;
+    t_float ms_up = x->x_ms_up, ms_down = x->x_ms_down;
+    t_float output, a, yn;
     t_atom* at = ALLOCA(t_atom, x->x_nchans);
     for(int j = 0; j < x->x_nchans; j++){
         for(int i = 0; i < n; i++){
-            double xn = fabs(in[j*n + i]);
+            t_float xn = else_fabs(in[j*n + i]);
             if(x->x_reset){ // reset
                 output = last_out[j] = xn;
                 if(j == (x->x_nchans - 1))
@@ -72,9 +73,9 @@ static t_int *follow_perform_float(t_int *w){
             }
             else{
                 if(xn >= last_out[j])
-                    a = ms_up > 0 ? exp(LOG001 / (ms_up * sr_khz)) : 0;
+                    a = ms_up > 0 ? else_exp(LOG001 / (ms_up * sr_khz)) : 0;
                 else
-                    a = ms_down > 0 ? exp(LOG001 / (ms_down * sr_khz)) : 0;
+                    a = ms_down > 0 ? else_exp(LOG001 / (ms_down * sr_khz)) : 0;
                 if(a == 0)
                     output = yn = xn;
                 else
@@ -92,11 +93,11 @@ static t_int *follow_perform_float(t_int *w){
 }
 
 static void follow_dsp(t_follow *x, t_signal **sp){
-    x->x_sr_khz = sp[0]->s_sr * 0.001;
+    x->x_sr_khz = sp[0]->s_sr * (t_float)0.001;
     int chs = sp[0]->s_nchans, n = sp[0]->s_n;
     if(x->x_nchans != chs){
-        x->x_last_out = (double *)resizebytes(x->x_last_out,
-            x->x_nchans * sizeof(double), chs * sizeof(double));
+        x->x_last_out = (t_float *)resizebytes(x->x_last_out,
+            x->x_nchans * sizeof(t_float), chs * sizeof(t_float));
         x->x_nchans = chs;
     }
     if(x->x_float_mode)
@@ -118,7 +119,7 @@ static void *follow_free(t_follow *x){
 
 static void *follow_new(t_symbol *s, int ac, t_atom * av){
     t_follow *x = (t_follow *)pd_new(follow_class);
-    x->x_last_out = (double *)getbytes(sizeof(*x->x_last_out));
+    x->x_last_out = (t_float *)getbytes(sizeof(*x->x_last_out));
     x->x_reset = 0;
     x->x_nchans = 1;
     x->x_float_mode = 0;

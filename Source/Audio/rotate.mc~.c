@@ -2,6 +2,7 @@
 
 #include <m_pd.h>
 #include <buffer.h>
+#include <else_math.h>
 
 static t_class *rotatemc_class;
 
@@ -24,14 +25,14 @@ static t_int *rotatemc_perform(t_int *w){
 	for(int i = 0; i < n; i++){
         for(int j = 0; j < chs; j++)
             out[j*n + i] = 0;
-        double idx = position[i] * (double)chs; // pos inlet
+        t_float idx = position[i] * (t_float)chs; // pos inlet
         if(idx <= -chs || idx >= chs)
             idx = 0;
         while(idx < 0)
             idx += chs;
-        int offset = (int)floor(idx) % chs;
-        double pos = (idx - offset) * 0.25;
-        double amp1 = read_sintab(pos + 0.25), amp2 = read_sintab(pos);
+        int offset = (int)else_floor(idx) % chs;
+        t_float pos = (idx - offset) * 0.25f;
+        t_float amp1 = read_sintab(pos + 0.25f), amp2 = read_sintab(pos);
         for(int j = 0; j < chs; j++){
             int ch1 = ((j+offset) % chs) * n, ch2 = ((j+offset+1) % chs) * n;
             out[ch1+i] += (amp1 * in[j*n + i]);

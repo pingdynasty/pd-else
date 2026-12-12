@@ -2,6 +2,7 @@
 
 #include <m_pd.h>
 #include <math.h>
+#include <else_math.h>
 
 typedef struct _rescale{
     t_object  x_obj;
@@ -70,7 +71,7 @@ static float rescale_convert(t_rescale *x, float f, float minout, float maxout){
             pd_error(x, "[rescale~]: intput range cannot contain '0' in reverse log mode");
             return(0);
         }
-        p = log(f / minin) / log(maxin / minin);
+        p = else_log(f / minin) / else_log(maxin / minin);
         return(minout + rangeout * p);
     }
     p = (f-minin)/rangein; // position
@@ -79,14 +80,14 @@ static float rescale_convert(t_rescale *x, float f, float minout, float maxout){
             pd_error(x, "[rescale~: output range cannot contain '0' in log mode");
             return(0);
         }
-        return(exp(p * log(maxout / minout)) * minout);
+        return(else_exp(p * else_log(maxout / minout)) * minout);
     }
-    if(fabs(x->x_exp) == 1 || x->x_exp == 0) // linear
+    if(else_fabs(x->x_exp) == 1 || x->x_exp == 0) // linear
         return(minout + rangeout * p);
     if(x->x_exp > 0) // exponential
-        return(pow(p, x->x_exp) * rangeout + minout);
+        return(else_pow(p, x->x_exp) * rangeout + minout);
     else // negative exponential
-        return((1 - pow(1-p, -x->x_exp)) * rangeout + minout);
+        return((1 - else_pow(1-p, -x->x_exp)) * rangeout + minout);
 }
 
 static t_int *rescale_perform(t_int *w){
