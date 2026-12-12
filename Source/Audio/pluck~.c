@@ -39,8 +39,8 @@ typedef struct _pluck{
     unsigned int    x_heapcap;                  // total doubles currently malloc'd (0 if using stack buf)
     unsigned int   *x_wh;                       // writehead
     unsigned int   *x_sum;
-    float          *x_amp;
-    float          *x_last_trig;
+    t_float        *x_amp;
+    t_float        *x_last_trig;
     double         *x_xnm1;
     double         *x_ynm1;
     double         *x_fb;
@@ -399,10 +399,10 @@ static void pluck_dsp(t_pluck *x, t_signal **sp){
     if(x->x_nchans != chs){
         x->x_sum = (unsigned int *)resizebytes(x->x_sum,
             x->x_nchans * sizeof(unsigned int), chs * sizeof(unsigned int));
-        x->x_amp = (float *)resizebytes(x->x_amp,
-            x->x_nchans * sizeof(float), chs * sizeof(float));
-        x->x_last_trig = (float *)resizebytes(x->x_last_trig,
-            x->x_nchans * sizeof(float), chs * sizeof(float));
+        x->x_amp = (t_float *)resizebytes(x->x_amp,
+            x->x_nchans * sizeof(t_float), chs * sizeof(t_float));
+        x->x_last_trig = (t_float *)resizebytes(x->x_last_trig,
+            x->x_nchans * sizeof(t_float), chs * sizeof(t_float));
         x->x_xnm1 = (double *)resizebytes(x->x_xnm1,
             x->x_nchans * sizeof(double), chs * sizeof(double));
         x->x_ynm1 = (double *)resizebytes(x->x_ynm1,
@@ -518,9 +518,9 @@ static void *pluck_new(t_symbol *s, int ac, t_atom *av){
     x->x_nchans = 1;
     x->x_sum = (unsigned int *)getbytes(sizeof(*x->x_sum));
     x->x_sum[0] = PLUCK_MAXD; // ???
-    x->x_amp = (float *)getbytes(sizeof(*x->x_amp));
+    x->x_amp = (t_float *)getbytes(sizeof(*x->x_amp));
     x->x_amp[0] = 0.;
-    x->x_last_trig = (float *)getbytes(sizeof(*x->x_last_trig));
+    x->x_last_trig = (t_float *)getbytes(sizeof(*x->x_last_trig));
     x->x_last_trig[0] = 0.;
     x->x_xnm1 = (double *)getbytes(sizeof(*x->x_xnm1));
     x->x_ynm1 = (double *)getbytes(sizeof(*x->x_ynm1));
