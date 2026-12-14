@@ -4,6 +4,7 @@
 #include <magic.h>
 #include <g_canvas.h>
 #include <stdint.h>
+#include <string.h>
 
 int else_magic_inlet_connection(t_object *x, t_glist *glist, int inno, t_symbol *outsym){
     t_linetraverser t;
@@ -20,9 +21,9 @@ void else_magic_setnan(t_float *in){
 	*in = input_u.uif_float;
 }
 
-int else_magic_isnan(t_float in){
+int else_magic_isnan_ptr(const t_float *in){
 	union magic_ui32_fl input_u;
-	input_u.uif_float = in;
+	memcpy(&input_u, in, sizeof(input_u));
 	return(((input_u.uif_uint32 & 0x7f800000ul) == 0x7f800000ul) && (input_u.uif_uint32 & 0x007fffff));
 }
 
